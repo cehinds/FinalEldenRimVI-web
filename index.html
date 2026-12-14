@@ -2,44 +2,80 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Bell of Dunmere</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
-body{background:#080b13;color:#fff3d6;margin:0;display:grid;place-items:center;min-height:100dvh;overflow:hidden}
+body{background:#080e16;color:#fff3d6;margin:0;display:grid;place-items:center;height:100dvh;overflow:hidden}
 main{position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9}
 canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
-aside{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse,#202940,#090e19 74%);padding:1em}
+aside{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(ellipse,#203d42,#09131e 72%);padding:1em}
 [hidden]{display:none}
-h1{font:normal clamp(22px,5vw,65px) Georgia,serif;letter-spacing:.02em;margin:0 0 .65em}
-p{font:16px system-ui;color:#efc786}
-progress{width:80%;margin:auto;accent-color:#ebad48;height:7px}
+h1{font:normal clamp(24px,5vw,65px) Georgia,serif;letter-spacing:.02em;margin:.25em 0 .6em}
+p,button{font:clamp(15px,1.6vw,20px) system-ui;color:#efc786;max-width:40em}
+strong{font:14px system-ui;letter-spacing:.32em;color:#9ce2cc}
+progress{width:min(55vw,400px);accent-color:#ebad48;height:7px}
+button{background:#193a41;border:1px solid #ebad48;border-radius:4px;padding:.65em 1.3em;cursor:pointer}
+button:hover,button:focus-visible{background:#ebad48;color:#111}
+#rotate{display:none}
+@media(orientation:portrait) and (max-width:900px){#rotate{display:block;position:absolute;top:12%;text-align:center}}
 </style>
 </head>
 <body>
 <main>
-<canvas id="world" width="1280" height="720" tabindex="0" aria-label="The Bell of Dunmere. Click characters or use WASD, E and the number keys. J opens your journal."></canvas>
-<aside id="loading" role="status"><h1>The Bell of Dunmere</h1><progress value="0" max="1"></progress><p>Entering the valley…</p></aside>
+<canvas id="world" width="1280" height="720" tabindex="0" aria-label="The Bell of Dunmere. Select a person to approach. WASD moves. E interacts. H shows controls."></canvas>
+<aside id="loading" role="status">
+<strong>THE MERCENARY CHRONICLES</strong><h1>The Bell of Dunmere</h1>
+<progress value="0" max="1"></progress><p>Entering the valley…</p><button hidden>Try again</button>
+</aside>
 </main>
+<p id="rotate">Rotate to landscape for larger controls.</p>
 <script>
-const screenEl=document.getElementById('world'), splash=document.getElementById('loading');
-function fail(e){
-  console.error(e);
+const canvas=document.getElementById('world'), splash=document.getElementById('loading');
+const bar=splash.querySelector('progress'), note=splash.querySelector('p'), retry=splash.querySelector('button');
+let stopped=false, timer;
+function fail(reason){
+  clearTimeout(timer);
+  stopped=true;
   splash.hidden=false;
-  splash.querySelector('p').textContent='The game could not load. Check your connection and WebGL support, then refresh.';
-  splash.querySelector('progress').hidden=true;
+  note.textContent=reason;
+  bar.hidden=true;
+  retry.hidden=false;
 }
-const loader=document.createElement('script');
-loader.src='Build/Web.loader.js';
-loader.onerror=fail;
-loader.onload=()=>createUnityInstance(screenEl,{
-  dataUrl:'Build/Web.data', frameworkUrl:'Build/Web.framework.js', codeUrl:'Build/Web.wasm',
-  companyName:'Dunmere', productName:'The Bell of Dunmere', productVersion:'1.0',
-  devicePixelRatio:Math.min(1.5,window.devicePixelRatio||1)
-}, n=>splash.querySelector('progress').value=n).then(()=>{
-  splash.hidden=true;screenEl.focus();
-}).catch(fail);
-document.body.append(loader);
+retry.onclick=()=>location.replace(location.pathname+'?retry='+Date.now());
+const version='1A59625A46F34EDC65C1'+(location.search.includes('retry=')?'-'+Date.now():'');
+const file=ext=>'Build/Web.'+ext+'?v='+version;
+function slow(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{note.textContent='Loading is taking longer than usual. You can wait or retry.';retry.hidden=false;},35000);
+}
+function launch(){
+  if(typeof WebAssembly==='undefined')return fail('This browser cannot run WebAssembly. Try a current desktop browser.');
+  const probe=document.createElement('canvas').getContext('webgl2');
+  if(!probe)return fail('WebGL 2 is unavailable. Check graphics acceleration in your browser, restart it, then try again.');
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  canvas.addEventListener('webglcontextlost',()=>fail('The graphics connection was lost. Reload to resume from your last save.'));
+  const loader=document.createElement('script');
+  loader.src=file('loader.js');
+  loader.onerror=()=>fail('The Unity loader could not download. Check your connection and retry.');
+  loader.onload=async()=>{
+    try{
+      await createUnityInstance(canvas,{
+        dataUrl:file('data'),frameworkUrl:file('framework.js'),codeUrl:file('wasm'),
+        companyName:'Dunmere', productName:'The Bell of Dunmere',productVersion:'2.0',
+        devicePixelRatio:Math.min(matchMedia('(pointer: coarse)').matches?1.25:1.5,devicePixelRatio||1),
+        autoSyncPersistentDataPath:true,
+        showBanner:(msg,type)=>{if(type==='error')fail('Unity could not start. '+String(msg).slice(0,210));else console.warn(msg);}
+      },n=>{if(!stopped){slow();bar.value=n;note.textContent=n>=.9?'Waking the town…':'Loading the valley   '+Math.round(100*n)+'%';}});
+      clearTimeout(timer);
+      if(!stopped){splash.hidden=true;canvas.focus();}
+    }catch(e){console.error(e);if(!stopped)fail('Unity could not load. '+String(e).slice(0,200));}
+  };
+  slow();document.body.append(loader);
+}
+launch();
 </script>
 </body>
 </html>
+
