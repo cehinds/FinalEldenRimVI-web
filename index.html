@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Bell of Dunmere</title>
+<title>Dunmere Free Company</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -24,9 +24,9 @@ button:hover,button:focus-visible{background:#ebad48;color:#111}
 </head>
 <body>
 <main>
-<canvas id="world" width="1280" height="720" tabindex="0" aria-label="The Bell of Dunmere. Select a person to approach. WASD moves. E interacts. H shows controls."></canvas>
+<canvas id="world" width="1280" height="720" tabindex="0" aria-label="Dunmere Free Company. Select a person to approach. WASD moves. E interacts. H shows controls."></canvas>
 <aside id="loading" role="status">
-<strong>THE MERCENARY CHRONICLES</strong><h1>The Bell of Dunmere</h1>
+<strong>A MERCENARY SANDBOX</strong><h1>Dunmere Free Company</h1>
 <progress value="0" max="1"></progress><p>Entering the valley…</p><button hidden>Try again</button>
 </aside>
 </main>
@@ -44,7 +44,7 @@ function fail(reason){
   retry.hidden=false;
 }
 retry.onclick=()=>location.replace(location.pathname+'?retry='+Date.now());
-const version='1A59625A46F34EDC65C1'+(location.search.includes('retry=')?'-'+Date.now():'');
+const version='F39C1F9C44A11715A3FA'+(location.search.includes('retry=')?'-'+Date.now():'');
 const file=ext=>'Build/Web.'+ext+'?v='+version;
 function slow(){
   clearTimeout(timer);
@@ -63,7 +63,7 @@ function launch(){
     try{
       await createUnityInstance(canvas,{
         dataUrl:file('data'),frameworkUrl:file('framework.js'),codeUrl:file('wasm'),
-        companyName:'Dunmere', productName:'The Bell of Dunmere',productVersion:'2.0',
+        companyName:'Dunmere', productName:'Dunmere Free Company',productVersion:'3.0',
         devicePixelRatio:Math.min(matchMedia('(pointer: coarse)').matches?1.25:1.5,devicePixelRatio||1),
         autoSyncPersistentDataPath:true,
         showBanner:(msg,type)=>{if(type==='error')fail('Unity could not start. '+String(msg).slice(0,210));else console.warn(msg);}
